@@ -1,7 +1,7 @@
 services:
   postgres:
-    image: postgres:16-alpine
-    container_name: pdv-postgres
+    image: postgres:16-alpine # Banco de dados e sua versão
+    container_name: pdv-postgres # nome do container
     environment:
       POSTGRES_DB: pdv_db
       POSTGRES_USER: pdv_user
@@ -17,3 +17,7 @@ services:
       retries: 5
 volumes:
   postgres_data:
+
+# Após criar o arquivo rode no terminal "docker compose up -d" para iniciar
+# acessar o terminal Postgres "docker exec -it pdv-postgres psql -U pdv_user -d pdv_db"
+# para sair e so digitar no terminal"\q"

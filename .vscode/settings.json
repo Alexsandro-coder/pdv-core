@@ -1,0 +1,10 @@
+{
+    "commentTranslate.hover.enabled": true,
+    "editor.minimap.enabled": false,
+    "workbench.startupEditor": "none",
+    "explorer.compactFolders": false,
+    "terminal.integrated.defaultProfile.windows": "Command Prompt",
+    "terminal.integrated.fontSize": 14,
+    "terminal.integrated.lineHeight": 1.2,
+    "python.terminal.activateEnvironment": true
+}
