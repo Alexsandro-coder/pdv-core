@@ -22,7 +22,7 @@ def test_registrar_venda_com_sucesso(db_conn):
 
 def test_registrar_venda_estoque_insuficiente_faz_rollback(db_conn):
 
-    sku1 = "CAM-BAS-GG-AZ"
+    sku1 = "CAM-BAS-M-PR"
     sku2 = "CAM-BAS-P-BR"
 
     itens = [{"sku":sku1,"quantidade": 2},{"sku":sku2,"quantidade": 15}]
@@ -58,7 +58,7 @@ def test_registrar_venda_entradas_invalidas(db_conn, forma_pagamento, itens):
         registrar_venda(db_conn, forma_pagamento, itens)
 
 def test_concorrencia_venda_mesmo_estoque(db_conn):
-    sku = "CAM-BAS-GG-AZ"
+    sku = "CAM-BAS-M-PR"
     itens = [{"sku": sku, "quantidade": 6}]
     barreira = threading.Barrier(2) # padrão de largada segurando a primeira pra ambas dipararem juntas
     sucesso = []
