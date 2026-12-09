@@ -15,7 +15,7 @@ CREATE TABLE cor(
 );
 CREATE TABLE produto (
     id SERIAL PRIMARY KEY,
-    nome VARCHAR(150) NOT NULL,
+    nome VARCHAR(150) NOT NULL UNIQUE,
     descricao TEXT,
     categoria_id INTEGER NOT NULL REFERENCES categoria(id),
     ativo BOOLEAN NOT NULL DEFAULT TRUE,
