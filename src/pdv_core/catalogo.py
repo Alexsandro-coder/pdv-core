@@ -17,7 +17,8 @@ _SQL_VARIANTES_ATIVAS = """
         JOIN produto p ON v.produto_id = p.id 
         JOIN tamanho t ON v.tamanho_id = t.id 
         JOIN cor c ON v.cor_id = c.id 
-        WHERE v.ativo = TRUE AND p.ativo = TRUE"""
+        WHERE v.ativo = TRUE AND p.ativo = TRUE
+        """
 
 _SQL_BUSCAR_POR_SKU = f"{_SQL_VARIANTES_ATIVAS} AND v.sku = %s"
 
