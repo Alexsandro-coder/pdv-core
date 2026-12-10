@@ -1,2 +1,105 @@
-# pdv-core
-Núcleo de ponto de venda (PDV) em Python e PostgreSQL com foco em modelagem relacional, transações e TDD.
+# PDV Core
+
+[![Testes Automatizados](https://github.com/Alexsandro-coder/pdv-core/actions/workflows/tests.yml/badge.svg)](https://github.com/Alexsandro-coder/pdv-core/actions/workflows/tests.yml)
+
+Núcleo transacional de Ponto de Venda (PDV) e controle de estoque desenvolvido em **Python** e **PostgreSQL**, projetado com foco em integridade financeira, controle de concorrência sob alta disputa e testes automatizados de integração.
+
+---
+
+## Decisões de Arquitetura e Engenharia
+
+* **Bloqueio Pessimista (`FOR UPDATE`):** Durante o fechamento de uma venda, as linhas das variantes consultadas no estoque são bloqueadas no PostgreSQL até o fim da transação. Isso impede condições de corrida (*race conditions*) e garante que dois caixas simultâneos nunca vendam a mesma última unidade.
+* **Prevenção de *Deadlock* por Ordenação Determinística:** Antes de adquirir os bloqueios no banco, os itens do carrinho são ordenados alfabeticamente pelo `SKU`. Ao garantir que todas as transações bloqueiem recursos na mesma ordem, elimina-se o risco de *deadlock* cruzado entre transações concorrentes.
+* **Atomicidade Transacional (`COMMIT` / `ROLLBACK`):** A baixa de estoque, o registro da venda e a gravação dos itens ocorrem em uma única unidade atômica. Qualquer falha de validação ou saldo insuficiente em um item intermediário reverte integralmente a operação.
+* **Precisão Financeira e Segurança:** Cálculos monetários utilizam `decimal.Decimal` (eliminando erros de ponto flutuante) e todas as consultas SQL empregam parâmetros (`%s`) via `psycopg` para prevenção contra *SQL Injection*.
+
+---
+
+## Stack Tecnológica
+
+* **Linguagem:** Python 3.13+
+* **Banco de Dados:** PostgreSQL 16 (`psycopg` 3 com `dict_row`)
+* **Gerenciamento de Pacotes e Ambiente:** `uv`
+* **Testes e Qualidade:** `pytest`, `threading.Barrier`, `ThreadPoolExecutor`
+* **CI/CD:** GitHub Actions com container de serviço PostgreSQL
+
+---
+
+## Estrutura do Projeto
+
+```text
+pdv-core/
+├── .github/
+│   └── workflows/
+│       └── tests.yml        # Pipeline CI executando pytest contra PostgreSQL 16
+├── schema/
+│   ├── schema.sql           # DDL das tabelas, chaves estrangeiras e restrições UNIQUE
+│   └── seed.sql             # Carga inicial idempotente de categorias, produtos e SKUs
+├── src/
+│   └── pdv_core/
+│       ├── __init__.py
+│       ├── db.py            # Gerenciamento de conexão via DATABASE_URL
+│       ├── catalogo.py      # Consultas de produtos e variantes por SKU
+│       └── vendas.py        # Motor transacional de vendas e controle de concorrência
+├── tests/
+│   ├── conftest.py          # Fixtures de reset transacional do banco entre testes
+│   └── test_vendas.py       # Testes de fluxo feliz, rollback, borda e concorrência
+├── .env.example             # Modelo de variáveis de ambiente
+└── pyproject.toml           # Metadados e dependências do projeto
+```
+
+---
+
+## Como Executar Localmente
+
+### 1. Pré-requisitos
+
+* Python 3.13 ou superior
+* [uv](https://docs.astral.sh/uv/) instalado
+* Instância ativa do PostgreSQL
+
+### 2. Instalação e Configuração
+
+```bash
+# Clonar o repositório
+git clone https://github.com/Alexsandro-coder/pdv-core.git
+cd pdv-core
+
+# Sincronizar dependências e ambiente virtual
+uv sync
+
+# Configurar variável de conexão com o banco
+cp .env.example .env
+```
+
+Edite o arquivo `.env` informando a URL do seu banco PostgreSQL local:
+
+```env
+DATABASE_URL=postgresql://usuario:senha@localhost:5432/pdv_db
+```
+
+### 3. Criar Tabelas e Popular Dados Iniciais
+
+```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f schema/schema.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f schema/seed.sql
+```
+
+---
+
+## Suíte de Testes Automatizados e CI
+
+A suíte de integração valida o comportamento real contra o PostgreSQL (sem *mocks* de banco de dados), isolando o estado entre execuções via *fixtures* no `conftest.py`:
+
+1. **Fluxo principal de venda:** baixa exata de estoque, cálculo do valor total com `Decimal` e persistência do cabeçalho e itens da venda.
+2. **Atomicidade e `ROLLBACK`:** tentativa de venda com múltiplos itens onde o segundo item excede o estoque disponível, comprovando a reversão completa do primeiro item.
+3. **Validação parametrizada de entradas (`@pytest.mark.parametrize`):** rejeição de forma de pagamento vazia, carrinho vazio, quantidade zerada e SKU inexistente.
+4. **Simulação de concorrência real (`threading.Barrier`):** duas *threads* sincronizadas no mesmo milissegundo disputando 6 unidades cada de um SKU com 10 unidades disponíveis, provando que apenas uma transação conclui e o saldo final permanece consistente em 4 unidades.
+
+Para executar a suíte localmente:
+
+```bash
+uv run pytest -v
+```
+
+A cada `push` ou `pull_request` na branch `main`, o **GitHub Actions** sobe automaticamente um container PostgreSQL limpo, aplica `schema.sql` e `seed.sql` e executa toda a suíte.
