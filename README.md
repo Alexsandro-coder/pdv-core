@@ -22,6 +22,8 @@ Núcleo transacional de Ponto de Venda (PDV) e controle de estoque desenvolvido 
 * **Gerenciamento de Pacotes e Ambiente:** `uv`
 * **Testes e Qualidade:** `pytest`, `threading.Barrier`, `ThreadPoolExecutor`
 * **CI/CD:** GitHub Actions com container de serviço PostgreSQL
+* **Infraestrutura Local:** Docker e Docker Compose (`postgres:16-alpine`)
+
 
 ---
 
@@ -45,6 +47,7 @@ pdv-core/
 │   ├── conftest.py          # Fixtures de reset transacional do banco entre testes
 │   └── test_vendas.py       # Testes de fluxo feliz, rollback, borda e concorrência
 ├── .env.example             # Modelo de variáveis de ambiente
+├── docker-compose.yml       # Serviço PostgreSQL 16 para desenvolvimento e testes locais
 └── pyproject.toml           # Metadados e dependências do projeto
 ```
 
@@ -100,6 +103,22 @@ Para executar a suíte localmente:
 
 ```bash
 uv run pytest -v
+```
+
+Instalação e Configuração
+```bash
+# Clonar o repositório
+git clone [https://github.com/Alexsandro-coder/pdv-core.git](https://github.com/Alexsandro-coder/pdv-core.git)
+cd pdv-core
+
+# Sincronizar dependências e ambiente virtual
+uv sync
+
+# Subir o container PostgreSQL 16 em segundo plano
+docker compose up -d
+
+# Configurar variável de conexão com o banco
+cp .env.example .env
 ```
 
 A cada `push` ou `pull_request` na branch `main`, o **GitHub Actions** sobe automaticamente um container PostgreSQL limpo, aplica `schema.sql` e `seed.sql` e executa toda a suíte.
