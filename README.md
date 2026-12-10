@@ -12,6 +12,8 @@ Núcleo transacional de Ponto de Venda (PDV) e controle de estoque desenvolvido 
 * **Prevenção de *Deadlock* por Ordenação Determinística:** Antes de adquirir os bloqueios no banco, os itens do carrinho são ordenados alfabeticamente pelo `SKU`. Ao garantir que todas as transações bloqueiem recursos na mesma ordem, elimina-se o risco de *deadlock* cruzado entre transações concorrentes.
 * **Atomicidade Transacional (`COMMIT` / `ROLLBACK`):** A baixa de estoque, o registro da venda e a gravação dos itens ocorrem em uma única unidade atômica. Qualquer falha de validação ou saldo insuficiente em um item intermediário reverte integralmente a operação.
 * **Precisão Financeira e Segurança:** Cálculos monetários utilizam `decimal.Decimal` (eliminando erros de ponto flutuante) e todas as consultas SQL empregam parâmetros (`%s`) via `psycopg` para prevenção contra *SQL Injection*.
+* **Núcleo Genérico (`src/pdv_core/`):** O motor de vendas e estoque opera estritamente sobre identificadores únicos (`SKU`), quantidades inteiras e valores monetários (`Decimal`). Ele não possui acoplamento com regras específicas de vestuário, podendo atender outros segmentos de varejo sem alterar a lógica de bloqueio ou transação.
+* **Configuração de Domínio — Loja de Roupas (`schema/`):** As tabelas `categoria`, `cor`, `tamanho`, `produto` e `produto_variante` (bem como os dados de `schema/seed.sql`, como `CAM-BAS-P-BR` e `CAL-JEA-40-AZ`) estruturam um catálogo de confecção com grade de tamanhos e cores para demonstrar o funcionamento prático do sistema.
 
 ---
 
@@ -65,11 +67,14 @@ pdv-core/
 
 ```bash
 # Clonar o repositório
-git clone https://github.com/Alexsandro-coder/pdv-core.git
+git clone [https://github.com/Alexsandro-coder/pdv-core.git](https://github.com/Alexsandro-coder/pdv-core.git)
 cd pdv-core
 
 # Sincronizar dependências e ambiente virtual
 uv sync
+
+# Subir o container PostgreSQL 16 em segundo plano
+docker compose up -d
 
 # Configurar variável de conexão com o banco
 cp .env.example .env
@@ -103,22 +108,6 @@ Para executar a suíte localmente:
 
 ```bash
 uv run pytest -v
-```
-
-Instalação e Configuração
-```bash
-# Clonar o repositório
-git clone [https://github.com/Alexsandro-coder/pdv-core.git](https://github.com/Alexsandro-coder/pdv-core.git)
-cd pdv-core
-
-# Sincronizar dependências e ambiente virtual
-uv sync
-
-# Subir o container PostgreSQL 16 em segundo plano
-docker compose up -d
-
-# Configurar variável de conexão com o banco
-cp .env.example .env
 ```
 
 A cada `push` ou `pull_request` na branch `main`, o **GitHub Actions** sobe automaticamente um container PostgreSQL limpo, aplica `schema.sql` e `seed.sql` e executa toda a suíte.
