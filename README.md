@@ -111,3 +111,19 @@ uv run pytest -v
 ```
 
 A cada `push` ou `pull_request` na branch `main`, o **GitHub Actions** sobe automaticamente um container PostgreSQL limpo, aplica `schema.sql` e `seed.sql` e executa toda a suíte.
+
+### Rastreabilidade das Regras de Negócio (`RN-01` a `RN-11`)
+
+| ID | Regra de Negócio | Comportamento Esperado | Status | Teste Automatizado / Módulo |
+| :--- | :--- | :--- | :--- | :--- |
+| **RN-01** | Venda não aceita variante sem estoque suficiente | Venda recusada e estoque intacto | **Coberto** | `test_registrar_venda_estoque_insuficiente_faz_rollback` / `test_concorrencia_venda_mesmo_estoque` |
+| **RN-02** | Venda baixa o estoque de cada variante vendida | `estoque_final = estoque_inicial - quantidade` | **Coberto** | `test_registrar_venda_sucesso` |
+| **RN-03** | Cancelamento devolve o estoque de cada variante | Estoque retorna ao valor anterior à venda | **Planejado** | Módulo de cancelamento de venda |
+| **RN-04** | Cancelamento não ocorre duas vezes na mesma venda | Segunda tentativa de cancelamento é recusada | **Planejado** | Módulo de cancelamento de venda |
+| **RN-05** | Total da venda é a soma dos itens menos o desconto | Total gravado bate exatamente com o cálculo (`Decimal`) | **Parcial** | `test_registrar_venda_sucesso` (soma validada; desconto planejado) |
+| **RN-06** | Desconto não pode deixar o total negativo | Desconto maior que a soma dos itens é recusado | **Planejado** | Regras de desconto em `vendas.py` |
+| **RN-07** | Variante inativa não entra em venda nova | Venda contendo variante inativa é recusada | **Planejado** | Validação de status ativo em `vendas.py` |
+| **RN-08** | Variante inativa mantém o histórico de vendas | Relatórios e vendas anteriores permanecem íntegros | **Planejado** | Testes de integridade histórica |
+| **RN-09** | Tamanho e cor fora da lista são recusados | Cadastro barrado por chave estrangeira / restrição | **Planejado** | `tests/test_cadastro.py` |
+| **RN-10** | Venda é atômica (tudo ou nada) | Falha intermediária executa `ROLLBACK` sem venda parcial | **Coberto** | `test_registrar_venda_estoque_insuficiente_faz_rollback` |
+| **RN-11** | Venda sem itens não é permitida | Tentativa de registrar carrinho vazio é recusada | **Coberto** | `test_registrar_venda_entradas_invalidas` |
