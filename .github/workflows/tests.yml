@@ -42,6 +42,7 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+          python-version: "3.14"
 
       - name: Sincronizar ambiente Python
         run: uv sync

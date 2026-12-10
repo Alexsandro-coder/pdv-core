@@ -17,7 +17,7 @@ Núcleo transacional de Ponto de Venda (PDV) e controle de estoque desenvolvido 
 
 ## Stack Tecnológica
 
-* **Linguagem:** Python 3.13+
+* **Linguagem:** Python 3.14+
 * **Banco de Dados:** PostgreSQL 16 (`psycopg` 3 com `dict_row`)
 * **Gerenciamento de Pacotes e Ambiente:** `uv`
 * **Testes e Qualidade:** `pytest`, `threading.Barrier`, `ThreadPoolExecutor`
@@ -54,7 +54,7 @@ pdv-core/
 
 ### 1. Pré-requisitos
 
-* Python 3.13 ou superior
+* Python 3.14 ou superior
 * [uv](https://docs.astral.sh/uv/) instalado
 * Instância ativa do PostgreSQL
 
