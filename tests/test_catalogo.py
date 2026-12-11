@@ -3,7 +3,12 @@ from pdv_core.catalogo import buscar_por_sku, listar_variantes_ativas
 
 def test_listar_variantes_ativas_retornar_catalogo(db_conn):
     variantes = listar_variantes_ativas()
+    chaves_ordenacao = [
+        (item["produto"], item["tamanho"], item["cor"])
+        for item in variantes
+    ]
 
+    assert chaves_ordenacao == sorted(chaves_ordenacao)
     assert isinstance(variantes, list)
     assert len(variantes) > 0
     assert set(variantes[0].keys()) == {"sku", "produto", "tamanho", "cor", "preco", "estoque_atual"}
