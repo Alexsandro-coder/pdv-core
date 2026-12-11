@@ -105,19 +105,21 @@ A suíte de integração valida o comportamento real contra o PostgreSQL (sem *m
 1. **Fluxo principal de venda:** baixa exata de estoque, cálculo do valor total com `Decimal` e persistência do cabeçalho e itens da venda.
 2. **Atomicidade e `ROLLBACK`:** tentativa de venda com múltiplos itens onde o segundo item excede o estoque disponível, comprovando a reversão completa do primeiro item.
 3. **Validação parametrizada de entradas (`@pytest.mark.parametrize`):** rejeição de forma de pagamento vazia, carrinho vazio, quantidade zerada e SKU inexistente.
-4. **Simulação de concorrência real (`threading.Barrier`):** duas *threads* sincronizadas no mesmo milissegundo disputando 6 unidades cada de um SKU com 10 unidades disponíveis, provando que apenas uma transação conclui e o saldo final permanece consistente em 4 unidades.
+4. **Bloqueio de variante inativa:** tentativa de registrar venda com SKU desativado (`ativo = FALSE`), validando a exceção `ErroVenda` e garantindo que nenhuma venda é gravada ou tem estoque alterado.
+5. **Simulação de concorrência real (`threading.Barrier`):** duas *threads* sincronizadas no mesmo milissegundo disputando 6 unidades cada de um SKU com 10 unidades disponíveis, provando que apenas uma transação conclui e o saldo final permanece consistente em 4 unidades.
 
 ### Módulo de Catálogo (`tests/test_catalogo.py`)
 
-5. **Listagem ativa ordenada:** retorno determinístico (`ORDER BY`) de todas as variantes ativas cadastradas no banco.
-6. **Filtragem de itens inativos:** omissão automática de variantes com `ativo = FALSE` na listagem do catálogo.
-7. **Consulta detalhada por SKU:** recuperação completa de dados da variante ativa (produto, tamanho, cor, estoque atual e preço em `Decimal`).
-8. **Consulta de SKU inexistente ou inativo:** retorno seguro de `None` tanto para códigos inexistentes quanto para variantes desativadas.
+6. **Listagem ativa ordenada:** retorno determinístico (`ORDER BY`) de todas as variantes ativas cadastradas no banco, com asserção explícita da ordenação por produto, tamanho e cor.
+7. **Filtragem de itens inativos:** omissão automática de variantes com `ativo = FALSE` na listagem do catálogo.
+8. **Consulta detalhada por SKU:** recuperação completa de dados da variante ativa (produto, tamanho, cor, estoque atual e preço em `Decimal`).
+9. **Consulta de SKU inexistente ou inativo:** retorno seguro de `None` tanto para códigos inexistentes quanto para variantes desativadas.
 
 Para executar a suíte localmente:
 
 ```bash
 uv run pytest -v
+
 ```
 
 A cada `push` ou `pull_request` na branch `main`, o **GitHub Actions** sobe automaticamente um container PostgreSQL limpo, aplica `schema.sql` e `seed.sql` e executa toda a suíte.
@@ -134,7 +136,7 @@ A cada `push` ou `pull_request` na branch `main`, o **GitHub Actions** sobe auto
 | **RN-04** | Cancelamento não ocorre duas vezes na mesma venda | Segunda tentativa de cancelamento é recusada | **Planejado** | Módulo de cancelamento de venda |
 | **RN-05** | Total da venda é a soma dos itens menos o desconto | Total gravado bate exatamente com o cálculo (`Decimal`) | **Parcial** | `test_registrar_venda_sucesso` (soma validada; desconto planejado) |
 | **RN-06** | Desconto não pode deixar o total negativo | Desconto maior que a soma dos itens é recusado | **Planejado** | Regras de desconto em `vendas.py` |
-| **RN-07** | Variante inativa não entra em venda nova | Venda e listagem ignoram/recusam variante inativa | **Implementado** | Validação em `vendas.py` + filtros em `test_catalogo.py` |
+| **RN-07** | Variante inativa não entra em venda nova | Venda contendo variante inativa é recusada e catálogo oculta inativos | **Coberto** | `test_registrar_venda_variante_inativa_recusa_venda` (`test_vendas.py`) / `test_listar_variantes_ativas_nao_retorna_inativa` (`test_catalogo.py`) |
 | **RN-08** | Variante inativa mantém o histórico de vendas | Relatórios e vendas anteriores permanecem íntegros | **Planejado** | Testes de integridade histórica |
 | **RN-09** | Tamanho e cor fora da lista são recusados | Cadastro barrado por chave estrangeira / restrição | **Planejado** | Módulo de cadastro (`cadastro.py`) |
 | **RN-10** | Venda é atômica (tudo ou nada) | Falha intermediária executa `ROLLBACK` sem venda parcial | **Coberto** | `test_registrar_venda_estoque_insuficiente_faz_rollback` |

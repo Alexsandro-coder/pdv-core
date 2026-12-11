@@ -85,3 +85,38 @@ def test_concorrencia_venda_mesmo_estoque(db_conn):
     assert len(falhas) == 1
     assert estoque_atual == 4
         
+def test_registrar_venda_variante_inativa_recusa_venda(db_conn):
+    sku_inativo = "CAL-JEANS-G-VM"
+
+    with db_conn.transaction():
+        with db_conn.cursor() as cur:
+            cur.execute(
+                "SELECT estoque_atual FROM variante WHERE sku = %s;",
+                (sku_inativo,),
+            )
+            registro_antes = cur.fetchone()
+            assert registro_antes is not None
+            estoque_antes = registro_antes["estoque_atual"]
+
+            cur.execute(
+                "UPDATE variante SET ativo = FALSE WHERE sku = %s;",
+                (sku_inativo,),
+            )
+            assert cur.rowcount == 1
+
+    with pytest.raises(ErroVenda, match="inativo"):
+        registrar_venda(
+            db_conn,
+            "PIX",
+            [{"sku": sku_inativo, "quantidade": 1}],
+        )
+
+    with db_conn.cursor() as cur:
+        cur.execute("SELECT COUNT(*) AS total FROM venda;")
+        assert cur.fetchone()["total"] == 0
+
+        cur.execute(
+            "SELECT estoque_atual FROM variante WHERE sku = %s;",
+            (sku_inativo,),
+        )
+        assert cur.fetchone()["estoque_atual"] == estoque_antes
