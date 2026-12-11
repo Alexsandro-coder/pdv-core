@@ -4,7 +4,7 @@ from pdv_core import db
 _LIMPEZA_DE_DADOS = """
     TRUNCATE TABLE item_venda, venda
     RESTART IDENTITY CASCADE;
-    UPDATE variante SET estoque_atual = 10;
+    UPDATE variante SET estoque_atual = 10, ativo = True;
     """
 
 @pytest.fixture
@@ -19,4 +19,5 @@ def db_conn():
         yield conn
 
     finally:
-        conn.close()
+        conn.close()    
+
